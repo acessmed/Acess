@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/select";
 import { Volume2 } from "lucide-react";
 import { specialties } from "@shared/schema";
+import { speak } from "@/lib/speech";
 
 interface QuestionnaireData {
   name: string;
@@ -32,17 +33,6 @@ export default function QuestionnaireForm({ onSubmit }: QuestionnaireFormProps) 
     specialty: "",
     symptoms: "",
   });
-
-  const speak = (text: string) => {
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = "pt-BR";
-      utterance.rate = 0.9;
-      utterance.pitch = 1.0;
-      window.speechSynthesis.speak(utterance);
-    }
-  };
 
   const handleSpeakForm = () => {
     const text = `Nome: ${formData.name || "Nome não informado"}. Idade: ${formData.age || "Idade não informada"}. Especialidade: ${formData.specialty || "Especialidade não selecionada"}.`;

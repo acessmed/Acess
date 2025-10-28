@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { format } from "date-fns";
 import Header from "@/components/Header";
 import WelcomeSection from "@/components/WelcomeSection";
@@ -9,48 +10,12 @@ import TimeSlots from "@/components/TimeSlots";
 import ConfirmationSection from "@/components/ConfirmationSection";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
+import { speak } from "@/lib/speech";
+import { getProfessionals, createAppointment } from "@/lib/api";
+import { useToast } from "@/hooks/use-toast";
 import type { Professional } from "@shared/schema";
 
 const WHATSAPP_NUMBER = "5511973096256";
-
-const MOCK_PROFESSIONALS: Professional[] = [
-  {
-    id: "1",
-    name: "Dr. Ana Flávia",
-    specialty: "Clínica Geral",
-    whatsappNumber: WHATSAPP_NUMBER,
-  },
-  {
-    id: "2",
-    name: "Dr. Nathállya",
-    specialty: "Neurocirurgiã",
-    whatsappNumber: WHATSAPP_NUMBER,
-  },
-  {
-    id: "3",
-    name: "Dr. Yasmin",
-    specialty: "Psicóloga Infantil",
-    whatsappNumber: WHATSAPP_NUMBER,
-  },
-  {
-    id: "4",
-    name: "Dr. Maria Eduarda",
-    specialty: "Fisioterapeuta",
-    whatsappNumber: WHATSAPP_NUMBER,
-  },
-  {
-    id: "5",
-    name: "Dr. Maria Eduarda",
-    specialty: "Pediatra",
-    whatsappNumber: WHATSAPP_NUMBER,
-  },
-  {
-    id: "6",
-    name: "Dr. Heloísa",
-    specialty: "Dentista",
-    whatsappNumber: WHATSAPP_NUMBER,
-  },
-];
 
 interface QuestionnaireData {
   name: string;
@@ -60,21 +25,35 @@ interface QuestionnaireData {
 }
 
 export default function Home() {
+  const { toast } = useToast();
   const [step, setStep] = useState<"welcome" | "questionnaire" | "professionals" | "calendar" | "confirmation">("welcome");
   const [questionnaireData, setQuestionnaireData] = useState<QuestionnaireData | null>(null);
   const [selectedProfessional, setSelectedProfessional] = useState<Professional | null>(null);
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
 
-  const speak = (text: string) => {
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = "pt-BR";
-      utterance.rate = 0.9;
-      window.speechSynthesis.speak(utterance);
-    }
-  };
+  const { data: professionals = [], isLoading } = useQuery({
+    queryKey: ['/api/professionals'],
+    queryFn: () => getProfessionals(),
+    enabled: step !== "welcome",
+  });
+
+  const appointmentMutation = useMutation({
+    mutationFn: createAppointment,
+    onSuccess: () => {
+      toast({
+        title: "Agendamento criado!",
+        description: "Sua solicitação de agendamento foi registrada.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Erro ao agendar",
+        description: "Não foi possível criar o agendamento. Tente novamente.",
+        variant: "destructive",
+      });
+    },
+  });
 
   const handleStartQuestionnaire = () => {
     setStep("questionnaire");
@@ -84,9 +63,13 @@ export default function Home() {
   const handleQuestionnaireSubmit = (data: QuestionnaireData) => {
     setQuestionnaireData(data);
     setStep("professionals");
-    const count = MOCK_PROFESSIONALS.length;
-    speak(`Foram encontrados ${count} profissionais. Escolha um para ver agenda.`);
   };
+
+  useEffect(() => {
+    if (step === "professionals" && professionals.length > 0) {
+      speak(`Foram encontrados ${professionals.length} profissionais. Escolha um para ver agenda.`);
+    }
+  }, [step, professionals.length]);
 
   const handleScheduleProfessional = (professional: Professional) => {
     setSelectedProfessional(professional);
@@ -105,11 +88,23 @@ export default function Home() {
     speak(`Horário ${time} selecionado. Clique em Confirmar Agendamento para finalizar.`);
   };
 
-  const handleConfirmAppointment = () => {
+  const handleConfirmAppointment = async () => {
     if (!selectedProfessional || !selectedDate || !selectedTime || !questionnaireData) {
       speak("Selecione profissional, dia e horário.");
       return;
     }
+
+    const appointmentData = {
+      patientName: questionnaireData.name,
+      patientAge: parseInt(questionnaireData.age) || 0,
+      specialty: questionnaireData.specialty,
+      symptoms: questionnaireData.symptoms,
+      professionalId: selectedProfessional.id,
+      appointmentDate: format(selectedDate, "yyyy-MM-dd"),
+      appointmentTime: selectedTime,
+    };
+
+    await appointmentMutation.mutateAsync(appointmentData);
 
     const dateStr = format(selectedDate, "dd/MM/yyyy");
     const message = `Olá, eu sou ${questionnaireData.name} e gostaria de agendar com ${selectedProfessional.name} (${selectedProfessional.specialty}) em ${dateStr} às ${selectedTime}.`;
@@ -140,13 +135,25 @@ export default function Home() {
           )}
 
           {(step === "professionals" || step === "calendar" || step === "confirmation") && (
-            <ProfessionalsList
-              professionals={MOCK_PROFESSIONALS}
-              onSchedule={handleScheduleProfessional}
-            />
+            <>
+              {isLoading ? (
+                <div className="text-center py-12" data-testid="loading-professionals">
+                  <p className="text-muted-foreground">Carregando profissionais...</p>
+                </div>
+              ) : professionals.length > 0 ? (
+                <ProfessionalsList
+                  professionals={professionals}
+                  onSchedule={handleScheduleProfessional}
+                />
+              ) : (
+                <div className="text-center py-12" data-testid="no-professionals">
+                  <p className="text-muted-foreground">Nenhum profissional encontrado.</p>
+                </div>
+              )}
+            </>
           )}
 
-          {(step === "calendar" || step === "confirmation") && selectedDate && (
+          {(step === "calendar" || step === "confirmation") && (
             <div className="space-y-0">
               <CalendarGrid
                 selectedDate={selectedDate}
@@ -163,10 +170,10 @@ export default function Home() {
                     <Button
                       size="lg"
                       onClick={handleConfirmAppointment}
-                      disabled={!selectedTime}
+                      disabled={!selectedTime || appointmentMutation.isPending}
                       data-testid="button-confirm-appointment"
                     >
-                      Confirmar Agendamento
+                      {appointmentMutation.isPending ? "Agendando..." : "Confirmar Agendamento"}
                     </Button>
                   </div>
                 </div>

@@ -3,6 +3,7 @@ import { Card } from "@/components/ui/card";
 import { format, addDays, isWeekend } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Volume2 } from "lucide-react";
+import { speak } from "@/lib/speech";
 
 interface CalendarGridProps {
   selectedDate: Date | null;
@@ -12,16 +13,6 @@ interface CalendarGridProps {
 export default function CalendarGrid({ selectedDate, onSelectDate }: CalendarGridProps) {
   const today = new Date();
   const days = Array.from({ length: 14 }, (_, i) => addDays(today, i));
-
-  const speak = (text: string) => {
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = "pt-BR";
-      utterance.rate = 0.9;
-      window.speechSynthesis.speak(utterance);
-    }
-  };
 
   const handleSpeakCalendar = () => {
     const availableDays = days
