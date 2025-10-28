@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Acesse Medic — Agendamento</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="brand">
+      <img src="logo.jpg" alt="Logotipo Acesse Medic" class="logo" />
+      <div class="brand-text">
+        <h1>Acesse Medic</h1>
+        <p class="tag">Atendimento acessível · Consultas e Agendamentos</p>
+      </div>
+    </div>
+    <nav aria-label="Contato rápido">
+      <a class="whats" href="https://wa.me/5511973096256" target="_blank" rel="noopener">📱 WhatsApp</a>
+    </nav>
+  </header>
+
+  <main class="container" role="main">
+    <section class="intro" aria-labelledby="intro-title">
+      <h2 id="intro-title">Bem-vindo à Acesse Medic</h2>
+      <p>Plataforma acessível para marcar consultas, conversar com profissionais e visualizar disponibilidade em tempo real.</p>
+      <button id="startBtn" class="primary" onclick="startQuestionnaire()">Iniciar questionário</button>
+    </section>
+
+    <section id="questionnaire" class="card" aria-hidden="true">
+      <h3>Questionário Pré-Consulta</h3>
+      <label for="nome">Nome completo</label>
+      <input id="nome" type="text" placeholder="Seu nome" />
+
+      <label for="idade">Idade</label>
+      <input id="idade" type="number" min="0" />
+
+      <label for="especialidade">Especialidade</label>
+      <select id="especialidade">
+        <option value="">Selecione</option>
+        <option>Clínica Geral</option>
+        <option>Neurocirurgia</option>
+        <option>Psicologia Infantil</option>
+        <option>Fisioterapia</option>
+        <option>Pediatria</option>
+        <option>Odontologia</option>
+      </select>
+
+      <label for="sintomas">Sintomas (resumo)</label>
+      <textarea id="sintomas" rows="3" placeholder="Descreva brevemente..."></textarea>
+
+      <div class="controls">
+        <button class="secondary" onclick="speakForm()">🔊 Ouvir formulário</button>
+        <button class="primary" onclick="procurarProfissionais()">Procurar profissionais</button>
+      </div>
+    </section>
+
+    <section id="professionals" class="card" aria-hidden="true">
+      <h3>Profissionais Disponíveis</h3>
+      <ul id="profList" class="prof-list" aria-live="polite"></ul>
+    </section>
+
+    <section id="agenda" class="card" aria-hidden="true">
+      <h3>Agenda (selecione dia e horário)</h3>
+      <div id="calendar" class="calendar" aria-label="Calendário de disponibilidade"></div>
+      <div id="timeslots" class="timeslots" aria-live="polite"></div>
+      <div class="controls">
+        <button class="secondary" onclick="speakCalendar()">🔊 Ouvir calendário</button>
+        <button class="primary" id="confirmBtn" onclick="confirmarAgendamento()" disabled>Confirmar Agendamento</button>
+      </div>
+    </section>
+
+    <section id="confirmation" class="card" aria-hidden="true">
+      <h3>Confirmação</h3>
+      <p id="confirmText"></p>
+      <p><strong>Contato para conversas:</strong> <a href="https://wa.me/5511973096256" target="_blank" rel="noopener">WhatsApp</a></p>
+    </section>
+
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <p>© Acesse Medic — Protótipo de apresentação • Desenvolvido para demonstração</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
